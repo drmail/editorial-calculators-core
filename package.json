@@ -1,0 +1,44 @@
+{
+  "name": "@editorial-calculators/core",
+  "version": "1.1.0",
+  "description": "Zero-dependency, deterministic ESM calculation engines: sarmale, oven roast timing, cake pan conversion, wedding bar and budget, cold-press juice yield and ROI, weave bundles and sew-in annual cost.",
+  "type": "module",
+  "main": "./src/index.mjs",
+  "types": "./src/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "import": "./src/index.mjs"
+    }
+  },
+  "files": [
+    "src/",
+    "LICENSE",
+    "README.md"
+  ],
+  "scripts": {
+    "check:dts-parity": "node scripts/check-dts-parity.mjs",
+    "test": "node scripts/check-dts-parity.mjs && node --test test/*.test.mjs"
+  },
+  "keywords": [
+    "calculators",
+    "recipe-scaling",
+    "wedding-bar-calculator",
+    "cold-press-juice-yield",
+    "weave-bundle-calculator",
+    "esm",
+    "zero-dependencies"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/drmail/editorial-calculators-core.git"
+  },
+  "homepage": "https://github.com/drmail/editorial-calculators-core#readme",
+  "bugs": {
+    "url": "https://github.com/drmail/editorial-calculators-core/issues"
+  },
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
