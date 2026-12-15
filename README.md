@@ -1,6 +1,14 @@
-# `@editorial-calculators/core`
+# `editorial-calculators-core`
+
+[![npm version](https://img.shields.io/npm/v/editorial-calculators-core.svg)](https://www.npmjs.com/package/editorial-calculators-core)
+[![CI](https://github.com/drmail/editorial-calculators-core/actions/workflows/ci.yml/badge.svg)](https://github.com/drmail/editorial-calculators-core/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 
 Zero-dependency, deterministic ESM calculation engines (MIT) powering nine real-world planning tools across four editorial sites. TypeScript definitions are included (`src/index.d.ts`). Works in Node.js >= 18 and in browsers.
+
+```bash
+npm install editorial-calculators-core
+```
 
 | Site | Calculators | Interactive tool |
 |---|---|---|
@@ -34,7 +42,7 @@ import {
   calculateWeddingBar,
   calculateWeddingBudget,
   buildAttributionSnippet,
-} from './src/index.mjs';
+} from 'editorial-calculators-core';
 
 calculateSarmale({ guests: 12, piecesPerGuest: 5 });
 // -> { totalPieces: 60, meatKg: 1.92, recommendedPotLiters: 6, ... }
