@@ -16,7 +16,7 @@ import {
   WEDDING_BUDGET_CATEGORIES,
 } from '../src/index.mjs';
 
-describe('@editorial-calculators/core v1.0 calculators', () => {
+describe('editorial-calculators-core v1.0 calculators', () => {
   it('calculateSarmale scales ingredients deterministically and clamps bounds', () => {
     const r = calculateSarmale({ guests: 10, piecesPerGuest: 5, cabbageType: 'murata' });
     assert.equal(r.totalPieces, 50);

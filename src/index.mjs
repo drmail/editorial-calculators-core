@@ -1,5 +1,5 @@
 /**
- * @editorial-calculators/core — Pure, zero-dependency, deterministic ESM calculation engines.
+ * editorial-calculators-core — Pure, zero-dependency, deterministic ESM calculation engines.
  * Licensed under MIT. Safe for browser & Node.js (>=18).
  */
 
