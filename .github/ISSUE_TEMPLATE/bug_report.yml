@@ -1,0 +1,30 @@
+name: Bug Report
+description: Report a deterministic calculation bug, edge case, or TypeScript declaration mismatch.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting an issue in **editorial-calculators-core**. Please avoid posting private or sensitive data.
+  - type: input
+    id: version
+    attributes:
+      label: Package version & Node.js version
+      placeholder: "editorial-calculators-core@1.1.0, Node v22.x"
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the unexpected output or error.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Minimal reproduction (input & expected vs actual output)
+      render: javascript
+    validations:
+      required: true
