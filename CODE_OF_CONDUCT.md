@@ -51,9 +51,9 @@ an individual is officially representing the community in public spaces.
 ## Enforcement
 
 Instances of abusive, harassing, or otherwise unacceptable behavior may be
-reported to the project maintainers via GitHub Issues or repository security
-reporting channels. All complaints will be reviewed and investigated promptly
-and fairly.
+reported privately to the project maintainers at
+`contact@retetedupaingrediente.ro`. All complaints will be reviewed and
+investigated promptly and fairly.
 
 ## Attribution
 
