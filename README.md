@@ -86,5 +86,9 @@ Attribution is optional under the MIT License. If you choose to credit a methodo
 ## Test
 
 ```bash
-npm test   # node --test test/*.test.mjs
+npm test   # node scripts/check-dts-parity.mjs && node --test test/*.test.mjs
 ```
+
+## Changelog
+
+See [CHANGELOG.md](./CHANGELOG.md). Releases are published from GitHub Actions with npm OIDC Trusted Publishing and provenance attestations.
