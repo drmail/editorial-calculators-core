@@ -1,0 +1,19 @@
+name: Feature Request
+description: Propose a new deterministic calculator helper, edge-case improvement, or API enhancement.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or use case
+      description: Explain what calculation need is currently missing.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed API & formula details
+      description: Describe expected inputs, outputs, units, and boundary behavior (must remain zero-dependency ESM).
+    validations:
+      required: true
