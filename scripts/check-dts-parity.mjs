@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /**
- * Zero-dependency ESM runtime <-> src/index.d.ts export & literal-union parity check.
- * Fails closed (exit 1) if any runtime export, kind (function vs const), or frozen
- * key-set union drifts between src/index.mjs and src/index.d.ts.
+ * Zero-dependency ESM runtime <-> src/index.d.ts export, literal-union, and
+ * strict type-reference declaration check.
+ * Fails closed (exit 1) if any runtime export, kind (function vs const), frozen
+ * key-set union, or referenced TypeScript type identifier is undeclared/mismatched.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -12,6 +13,55 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PKG_ROOT = path.resolve(__dirname, '..');
 const DEFAULT_ESM_PATH = path.join(PKG_ROOT, 'src', 'index.mjs');
 const DEFAULT_DTS_PATH = path.join(PKG_ROOT, 'src', 'index.d.ts');
+
+const TS_BUILTIN_TYPES = new Set([
+  'string',
+  'number',
+  'boolean',
+  'bigint',
+  'symbol',
+  'null',
+  'undefined',
+  'void',
+  'never',
+  'unknown',
+  'any',
+  'object',
+  'true',
+  'false',
+  'readonly',
+  'keyof',
+  'typeof',
+  'infer',
+  'is',
+  'asserts',
+  'Array',
+  'ReadonlyArray',
+  'Record',
+  'Readonly',
+  'Partial',
+  'Required',
+  'Pick',
+  'Omit',
+  'Exclude',
+  'Extract',
+  'NonNullable',
+  'ReturnType',
+  'Parameters',
+  'InstanceType',
+  'Awaited',
+  'Promise',
+  'Map',
+  'ReadonlyMap',
+  'Set',
+  'ReadonlySet',
+  'Date',
+  'RegExp',
+  'Error',
+  'TypeError',
+  'RangeError',
+  'Uint8Array',
+]);
 
 function stripComments(source) {
   return source
@@ -32,6 +82,79 @@ export function parseDtsValueExports(dtsSource) {
     exportsMap.set(match[2], kind);
   }
   return exportsMap;
+}
+
+/**
+ * Extracts declared type & interface names in a `.d.ts` file and verifies every
+ * PascalCase / type-position reference resolves to a declared or built-in TypeScript type.
+ */
+export function checkDtsTypeReferences(dtsSource) {
+  const issues = [];
+  const noComments = stripComments(String(dtsSource || ''));
+  // Strip string literals so union members like 'dezosat' | 'cu-os' are never mistaken for identifiers.
+  const clean = noComments
+    .replace(/'(?:\\.|[^'\\])*'/g, "''")
+    .replace(/"(?:\\.|[^"\\])*"/g, '""');
+
+  const declaredTypes = new Set();
+  const typeDeclRe = /\b(?:export\s+)?(?:declare\s+)?(?:type|interface|enum|class)\s+([A-Za-z_$][A-Za-z0-9_$]*)(?:\s*<([^>]*)>)?/g;
+  for (const m of clean.matchAll(typeDeclRe)) {
+    declaredTypes.add(m[1]);
+    if (m[2]) {
+      for (const gp of m[2].split(',')) {
+        const paramName = gp.trim().split(/\s+/)[0];
+        if (/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(paramName)) declaredTypes.add(paramName);
+      }
+    }
+  }
+
+  for (const m of clean.matchAll(/\bexport\s+type\s*\{([^}]*)\}/g)) {
+    for (const part of m[1].split(',')) {
+      const tokens = part.trim().split(/\s+as\s+/);
+      const local = (tokens[tokens.length - 1] || '').trim();
+      if (/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(local)) declaredTypes.add(local);
+    }
+  }
+
+  // Balanced delimiter check
+  const pairs = [
+    ['{', '}'],
+    ['(', ')'],
+    ['[', ']'],
+  ];
+  for (const [open, close] of pairs) {
+    const openCount = clean.split(open).length - 1;
+    const closeCount = clean.split(close).length - 1;
+    if (openCount !== closeCount) {
+      issues.push(`Unbalanced '${open}' (${openCount}) vs '${close}' (${closeCount}) in src/index.d.ts`);
+    }
+  }
+
+  // Extract type expressions after `:` (property/param/return annotations) and `=` in `type X = ...;`
+  const typeZones = [];
+  for (const m of clean.matchAll(/:\s*([^;=,)\n}]+)/g)) {
+    typeZones.push(m[1]);
+  }
+  for (const m of clean.matchAll(/\btype\s+[A-Za-z_$][A-Za-z0-9_$]*(?:\s*<[^>]*>)?\s*=\s*([^;]+);/g)) {
+    typeZones.push(m[1]);
+  }
+
+  const undeclared = new Set();
+  for (const zone of typeZones) {
+    // Strip inline object-type property names (`foo?:` or `readonly foo:`) before scanning type identifiers
+    const withoutPropKeys = zone.replace(/\b(?:readonly\s+)?[A-Za-z_$][A-Za-z0-9_$]*\s*\??\s*:/g, ':');
+    for (const idMatch of withoutPropKeys.matchAll(/\b([A-Za-z_$][A-Za-z0-9_$]*)\b/g)) {
+      const ident = idMatch[1];
+      if (TS_BUILTIN_TYPES.has(ident) || declaredTypes.has(ident)) continue;
+      undeclared.add(ident);
+    }
+  }
+
+  for (const missing of [...undeclared].sort()) {
+    issues.push(`Undeclared TypeScript type reference '${missing}' in src/index.d.ts`);
+  }
+
+  return { declaredTypes, issues };
 }
 
 /**
@@ -75,8 +198,13 @@ export function checkDtsParity({ mod, dtsSource }) {
     }
   }
 
+  const roastBones = mod.ROAST_CUTS
+    ? [...new Set(Object.values(mod.ROAST_CUTS).flatMap((c) => (c.allowBoneless ? ['dezosat', 'cu-os'] : [c.defaultBone])))]
+    : null;
+
   const unionChecks = [
     { typeName: 'RoastCutId', keys: mod.ROAST_CUTS ? Object.keys(mod.ROAST_CUTS) : null },
+    { typeName: 'RoastBone', keys: roastBones },
     { typeName: 'SewInMethodId', keys: mod.SEW_IN_METHODS ? Object.keys(mod.SEW_IN_METHODS) : null },
     { typeName: 'WeddingBudgetCategory', keys: Array.isArray(mod.WEDDING_BUDGET_CATEGORIES) ? [...mod.WEDDING_BUDGET_CATEGORIES] : null }
   ];
@@ -106,11 +234,15 @@ export function checkDtsParity({ mod, dtsSource }) {
     }
   }
 
+  const typeRefReport = checkDtsTypeReferences(dtsSource);
+  issues.push(...typeRefReport.issues);
+
   return {
     ok: issues.length === 0,
     runtimeCount: runtimeMap.size,
     dtsCount: dtsMap.size,
     unionCount: unionChecks.filter(u => u.keys !== null).length,
+    declaredTypeCount: typeRefReport.declaredTypes.size,
     issues
   };
 }
@@ -126,6 +258,6 @@ if (isMain) {
     process.exit(1);
   }
   console.log(
-    `[dts-parity] PASS: ${report.runtimeCount}/${report.dtsCount} ESM exports + ${report.unionCount}/${report.unionCount} literal unions match src/index.d.ts`
+    `[dts-parity] PASS: ${report.runtimeCount}/${report.dtsCount} ESM exports + ${report.unionCount}/${report.unionCount} literal unions + ${report.declaredTypeCount} declared TS types verified`
   );
 }

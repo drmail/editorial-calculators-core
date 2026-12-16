@@ -88,11 +88,13 @@ export type RoastCutId =
   | 'vita-cuptor'
   | 'miel-cuptor';
 
+export type RoastBone = 'dezosat' | 'cu-os';
+
 export interface OvenRoastInput {
   cutId?: RoastCutId;
   /** 0.4 – 10 kg */
   weightKg?: number;
-  bone?: 'dezosat' | 'cu-os';
+  bone?: RoastBone;
   method?: 'tava-acoperita' | 'punga-copt' | 'slow-roast' | 'clasic-descoperit';
   oven?: 'electric-static' | 'electric-ventilat' | 'gaz';
   startTemp?: 'temperat' | 'frigider';
@@ -105,7 +107,7 @@ export interface OvenRoastInput {
 export interface OvenRoastResult {
   cutId: RoastCutId;
   weightKg: number;
-  bone: 'dezosat' | 'cu-os';
+  bone: RoastBone;
   method: string;
   oven: string;
   startTemp: string;

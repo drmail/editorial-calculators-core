@@ -390,7 +390,7 @@ test('PARITY-09: ESM <-> src/index.d.ts parity passes live & fails closed on syn
   assert.equal(live.ok, true, `Live parity issues: ${live.issues.join('; ')}`);
   assert.equal(live.runtimeCount, 13);
   assert.equal(live.dtsCount, 13);
-  assert.equal(live.unionCount, 3);
+  assert.equal(live.unionCount, 4);
 
   // Synthetic drift checks: missing export, extra ghost export, kind mismatch, union drift
   const missingReport = checkDtsParity({

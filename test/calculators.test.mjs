@@ -396,12 +396,24 @@ describe('package-wide guarantees', () => {
     assert.deepEqual(calculateSewInAnnualCost({ methodId: 'frontal' }), calculateSewInAnnualCost({ methodId: 'frontal' }));
   });
 
-  it('index.d.ts declares every runtime export (types never drift from code)', () => {
+  it('index.d.ts declares every runtime export and zero undeclared TS types (including RoastBone)', async () => {
     const dts = fs.readFileSync(new URL('../src/index.d.ts', import.meta.url), 'utf8');
     const declared = new Set([...dts.matchAll(/^export (?:function|const) (\w+)/gm)].map((m) => m[1]));
     const runtime = Object.keys(api);
     for (const name of runtime) assert.ok(declared.has(name), `missing .d.ts declaration for ${name}`);
     for (const name of declared) assert.ok(runtime.includes(name), `.d.ts declares non-existent export ${name}`);
+    assert.match(dts, /export type RoastBone = 'dezosat' \| 'cu-os';/);
+
+    const { checkDtsParity, checkDtsTypeReferences } = await import('../scripts/check-dts-parity.mjs');
+    const parity = checkDtsParity({ mod: api, dtsSource: dts });
+    assert.equal(parity.ok, true, parity.issues.join('; '));
+
+    const brokenDts = dts.replace(/export type RoastBone = 'dezosat' \| 'cu-os';/, '');
+    const brokenRef = checkDtsTypeReferences(brokenDts);
+    assert.ok(
+      brokenRef.issues.some((msg) => msg.includes("Undeclared TypeScript type reference 'RoastBone'")),
+      'checkDtsTypeReferences must catch undeclared RoastBone'
+    );
   });
 
   it('source and README stay UTF-8 without BOM and zero-dependency', () => {
